@@ -9,24 +9,24 @@ artifact. Canonical source: [docs/api-surface.md](https://github.com/HexaHexes/a
 
 | Package | Stability | Purpose |
 |---|---|---|
-| `org.bitwisemadness.abilitycore.api` | **Stable** — public API | the data types and registries this wiki documents: definitions, activation request/result types, `TargetContext`, resource pairs, strategies, pricing, overlay/icon/cooldown contracts, modes, unlocks, presentation |
-| `org.bitwisemadness.abilitycore.registry` | **Stable** — public API | `AbilityRegistries` (registry key + `registry()` + `isReady()`) |
-| `org.bitwisemadness.abilitycore.discovery` | **Stable** — public API | `AbilityDiscovery` (presence, enumeration, filtering) |
-| `org.bitwisemadness.abilitycore.activation` | **Stable** — public API | `ActivationPipeline`, `ActivationHandler`, `ActivationHandlerRegistry`, `EligibilityChain`, `EligibilityRule`, `ExternalCooldownStep`, `ResourceChargeStep`, `TargetResolver`, `TargetValidationStep` |
-| `org.bitwisemadness.abilitycore.sync` | **Stable** — public API | `ActivateAbilityPayload`, `NetworkRegistration`, `AbilitySyncNeededEvent`, `SyncEventWiring` |
-| `org.bitwisemadness.abilitycore.interop` | **Supported (optional integration)** | `leylines.LeyLinesResources` — the only package allowed to reference an optional upstream mod, exclusively behind the `ModList` gate, with no public signature naming an upstream type |
-| `org.bitwisemadness.abilitycore.config` | **Stable** — public API | `CoreConfig` (reference SERVER/CLIENT specs, `RefusalLogMode`), `ConfigDiagnostics` (loud-but-safe reads, notice hook) |
+| `org.bitwisemadness.abilitycore.api` | **Stable** - public API | the data types and registries this wiki documents: definitions, activation request/result types, `TargetContext`, resource pairs, strategies, pricing, overlay/icon/cooldown contracts, modes, unlocks, presentation |
+| `org.bitwisemadness.abilitycore.registry` | **Stable** - public API | `AbilityRegistries` (registry key + `registry()` + `isReady()`) |
+| `org.bitwisemadness.abilitycore.discovery` | **Stable** - public API | `AbilityDiscovery` (presence, enumeration, filtering) |
+| `org.bitwisemadness.abilitycore.activation` | **Stable** - public API | `ActivationPipeline`, `ActivationHandler`, `ActivationHandlerRegistry`, `EligibilityChain`, `EligibilityRule`, `ExternalCooldownStep`, `ResourceChargeStep`, `TargetResolver`, `TargetValidationStep` |
+| `org.bitwisemadness.abilitycore.sync` | **Stable** - public API | `ActivateAbilityPayload`, `NetworkRegistration`, `AbilitySyncNeededEvent`, `SyncEventWiring` |
+| `org.bitwisemadness.abilitycore.interop` | **Supported (optional integration)** | `leylines.LeyLinesResources` - the only package allowed to reference an optional upstream mod, exclusively behind the `ModList` gate, with no public signature naming an upstream type |
+| `org.bitwisemadness.abilitycore.config` | **Stable** - public API | `CoreConfig` (reference SERVER/CLIENT specs, `RefusalLogMode`), `ConfigDiagnostics` (loud-but-safe reads, notice hook) |
 
 **Everything not listed above is internal and subject to change without
 notice.**
 
 Two CI leak gates enforce the boundary (both fail the build on a hit):
 
-- `ApiLeakGateTest` — the *upstream* boundary: scans compiled class files of all
+- `ApiLeakGateTest` - the *upstream* boundary: scans compiled class files of all
   supported packages for byte-level references to upstream mod types. `ModList`
   is forbidden in `discovery` and `registry`, allowed in `api` solely for
   declaration-time optional gates (`declare(..., requiredModId)`).
-- `ApiSurfaceSignatureGateTest` — the *internal* boundary: walks every
+- `ApiSurfaceSignatureGateTest` - the *internal* boundary: walks every
   consumer-facing signature (public/protected members, supertypes, generics) in
   the supported packages and fails on any type outside the supported set.
   Signatures only, deliberately: internal types in method *bodies* are
@@ -41,13 +41,13 @@ be bumped and shipped to both sides together).
 
 Breaking changes require:
 
-1. The `breaking` label on the PR — CI's version-bump check forces a major or
-   minor version bump, never a patch.
+1. The `breaking` label on the PR - CI's version-bump check forces a major or
+  minor version bump, never a patch.
 2. One minor cycle of `@Deprecated` with a replacement before removal (except
-   for pre-1.0 alphas where direct removal is permitted).
+  for pre-1.0 alphas where direct removal is permitted).
 
 Repo rule: patch releases must not move consumer-visible contracts. The same
-discipline covers payload codecs — see the [version-bump
+discipline covers payload codecs - see the [version-bump
 checklist](Sync-and-Payloads#version-bump-checklist).
 
 ## Dependency coordinates
@@ -57,16 +57,16 @@ The reference pattern, verified verbatim against every current consumer's
 
 ```groovy
 repositories {
-    mavenLocal()
-    maven {
-        name = 'AbilityCorePackages'
-        url = uri('https://maven.pkg.github.com/HexaHexes/ability-core')
-        credentials {
-            username = System.getenv('GITHUB_ACTOR') ?: project.findProperty('gpr.user')
-            password = System.getenv('GITHUB_TOKEN') ?: project.findProperty('gpr.key')
-        }
-    }
-    mavenCentral()
+  mavenLocal()
+  maven {
+  name = 'AbilityCorePackages'
+  url = uri('https://maven.pkg.github.com/HexaHexes/ability-core')
+  credentials {
+  username = System.getenv('GITHUB_ACTOR') ?: project.findProperty('gpr.user')
+  password = System.getenv('GITHUB_TOKEN') ?: project.findProperty('gpr.key')
+  }
+  }
+  mavenCentral()
 }
 
 def abilityCore = 'org.bitwisemadness.abilitycore:ability_core:<version>'
@@ -82,7 +82,7 @@ testImplementation abilityCore
 - `mavenLocal()` first is the template idiom for local-publish testing
   (`gpr.user`/`gpr.key` in `~/.gradle/gradle.properties`).
 - **Secret scoping**: `GITHUB_TOKEN` must be injected scoped to the Gradle step
-  only (never at job level — it silently changes what `actions/checkout` and
+  only (never at job level - it silently changes what `actions/checkout` and
   `gh` authenticate as). The org secret `PACKAGE_READ_TOKEN` provides
   cross-repo read access. GitHub returns **404 (not 401)** when credentials are
   missing, so an unauthenticated consumer fails with a message that looks like a
@@ -101,6 +101,6 @@ testImplementation abilityCore
 
 ## Related
 
-- [Home](Home) — overview and canonical doc index
-- [Sync and Payloads](Sync-and-Payloads) — wire-format changes and the version-bump checklist
-- [Getting Started](Getting-Started) — the consumer-side wiring steps
+- [Home](Home) - overview and canonical doc index
+- [Sync and Payloads](Sync-and-Payloads) - wire-format changes and the version-bump checklist
+- [Getting Started](Getting-Started) - the consumer-side wiring steps

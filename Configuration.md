@@ -6,7 +6,7 @@ consumers implement one pattern instead of five (issue #9). Reference
 implementation: `CoreConfig` + `ConfigDiagnostics` in core. Canonical source:
 [docs/config.md](https://github.com/HexaHexes/ability-core/blob/main/docs/config.md).
 
-## Precedence — the ladder
+## Precedence - the ladder
 
 Values resolve in this order; the first layer that carries a *valid* value wins:
 
@@ -21,31 +21,31 @@ Values resolve in this order; the first layer that carries a *valid* value wins:
 
 A lower layer never widens a higher one: a datapack default cannot exceed the
 server config's ceiling, and no layer can exceed a code clamp. Datapack ability
-overlays sit at layer 5 too — see [Definitions and Datapack
+overlays sit at layer 5 too - see [Definitions and Datapack
 Overrides](Definitions-and-Datapack-Overrides).
 
 ### The review rule: CLIENT never authorizes
 
 **Client preferences can never widen a server restriction.** CLIENT values are
-not on the ladder at all — they are display and layout only: bar position,
+not on the ladder at all - they are display and layout only: bar position,
 opacity, visibility, notices. A PR that reads a CLIENT value inside a server
 decision is rejected on review. When a value exists on both sides (the hotbar's
 slot count is the worked example), the CLIENT value is a *preference clamped
-by* the SERVER ceiling — never a peer of it.
+by* the SERVER ceiling - never a peer of it.
 
 ## Sides
 
-- **SERVER** — `<modid>-server.toml`, auto-synced to clients (the **only**
+- **SERVER** - `<modid>-server.toml`, auto-synced to clients (the **only**
   authority channel), per-world overridable via `<world>/serverconfig/`. Server
   policy and ceilings live here.
-- **CLIENT** — `<modid>-client.toml`, never synced, never policy. Display and
+- **CLIENT** - `<modid>-client.toml`, never synced, never policy. Display and
   layout preferences only.
 - **No gameplay value in COMMON or STARTUP sections**: policy that affects play
   must be SERVER so it syncs and re-validates server-side.
 - The datapack layer stays mod-owned per repository:
   `data/<namespace>/<modid>_config/`.
 
-Register both specs from the mod constructor — the CLIENT spec simply never
+Register both specs from the mod constructor - the CLIENT spec simply never
 loads on a dedicated server:
 
 ```java
@@ -62,30 +62,30 @@ modContainer.registerConfig(ModConfig.Type.CLIENT, CLIENT_SPEC, "<modid>-client.
 
 `diagnostics.refusalLog` controls how eligibility refusals reach the debug log:
 `once-per-key` (default; one line per key per chain instance, repeats suppressed
-until a bounded 1024-key set clears on overflow), `every` (each press — for
+until a bounded 1024-key set clears on overflow), `every` (each press - for
 debugging a stuck activation), `off`. Permitted requests are never logged.
 
 `diagnostics.playerNotices` is the reference CLIENT shape: a consumer that
 surfaces in-game notices reads this flag (or its own copy) client-side.
 
-## Diagnostics — loud but safe
+## Diagnostics - loud but safe
 
 `ConfigDiagnostics.readOrDefault(key, read, default)` is the read shape: a
 throwing or null value is reported at **WARN with the key and what came back**,
-replaced by the default, and offered to the player-notice hook — never thrown,
+replaced by the default, and offered to the player-notice hook - never thrown,
 never mutating the file. NeoForge's own load-time correction stays the
 authority; the helper observes, it does not fight.
 
 **Player-notice hook**: consumers that surface in-game notices call
 `ConfigDiagnostics.setNoticeSink(...)` once at client init with their own
 renderer. Core renders nothing; without a sink the diagnostic is log-only. The
-sink receives an English message — map it to a translation key on your side if
+sink receives an English message - map it to a translation key on your side if
 you display it.
 
 ### Loud file inspection (REQ-CFG-03)
 
 `ConfigDiagnostics.inspectFile(spec, path, source)` re-reads the file
-(parse-only — **never writes, never deletes**, unknown keys intact) and logs at
+(parse-only - **never writes, never deletes**, unknown keys intact) and logs at
 **WARN**:
 
 - every key the spec does not define: `Config <file> contains unknown key <key> -
@@ -97,54 +97,54 @@ you display it.
 
 Core wires this for its own specs from `ModConfigEvent.Loading` and
 `ModConfigEvent.Reloading`; consumers copy the same one-liner for theirs.
-Inspection never throws, and core ships **no config rewriter** — NeoForge is the
+Inspection never throws, and core ships **no config rewriter** - NeoForge is the
 only writer of a config file.
 
 ## Reload handling
 
 1. **Read live, never cache.** `ConfigValue.get()` is cheap; the next read after
-   `ModConfigEvent.Reloading` returns the new value. Core's readers are all live
-   (`CoreConfig.refusalLogMode()` reads the knob on every eligibility refusal).
+  `ModConfigEvent.Reloading` returns the new value. Core's readers are all live
+  (`CoreConfig.refusalLogMode()` reads the knob on every eligibility refusal).
 2. **If you must cache** (a parsed structure, a derived index), re-derive it in
-   a `ModConfigEvent.Reloading` handler for your spec. Never keep a stale
-   derived value past a reload.
+  a `ModConfigEvent.Reloading` handler for your spec. Never keep a stale
+  derived value past a reload.
 
 ## Migration policy (REQ-CFG-03)
 
-The hard rule: **never fatal, always per-value** — a config problem costs one
+The hard rule: **never fatal, always per-value** - a config problem costs one
 value (defaulted, logged), never a crash and never a silently mutated
 preference; a wholly corrupt file falls back to full defaults with one loud
 error.
 
 - **TOML specs (what ships today)** need no `schema_version`: across a mod
   version bump NeoForge keeps every value whose key still exists, fills new keys
-  with defaults, and leaves removed ("obsolete") keys untouched on disk — which
+  with defaults, and leaves removed ("obsolete") keys untouched on disk - which
   `inspectFile` reports by key name instead of anyone deleting them.
 - **Custom formats we own** (none ship today) must carry `schema_version`, a
   `migrate()` that preserves user-set values, obsolete-key reporting through the
   shared log format, and the same never-fatal rule.
-- When a legacy custom file needs converting, use a one-shot command — never a
+- When a legacy custom file needs converting, use a one-shot command - never a
   silent in-place rewrite.
-- Datapack-layer values are world-owned and replaced wholesale by design — out
+- Datapack-layer values are world-owned and replaced wholesale by design - out
   of migration scope.
 
 ## Adoption checklist
 
 1. Register **both** specs from the mod constructor via
-   `ModContainer.registerConfig(Type, SPEC, "<modid>-<side>.toml>")`.
-2. SERVER keys are ceilings/policy; CLIENT keys are display/layout — nothing
-   else.
+  `ModContainer.registerConfig(Type, SPEC, "<modid>-<side>.toml>")`.
+2. SERVER keys are ceilings/policy; CLIENT keys are display/layout - nothing
+  else.
 3. Pass the review rule: no server decision reads a CLIENT value.
 4. Route reads through `ConfigDiagnostics.readOrDefault`.
-5. Read live, or re-derive on `Reloading` — never keep a stale cache.
+5. Read live, or re-derive on `Reloading` - never keep a stale cache.
 6. If you surface notices, wire `ConfigDiagnostics.setNoticeSink` client-side.
 7. Keep gameplay values out of COMMON/STARTUP sections.
 8. Document every key, default and file in your README/config docs.
 9. Manual check: hand-edit an invalid value into the TOML → default applied,
-   WARN names the key, the game continues.
+  WARN names the key, the game continues.
 
 ## Related
 
-- [Targeting and Eligibility](Targeting-and-Eligibility) — the refusal log this config tunes
-- [Sync and Payloads](Sync-and-Payloads) — SERVER config is the only auto-synced authority
-- [Definitions and Datapack Overrides](Definitions-and-Datapack-Overrides) — the datapack layer's place in the ladder
+- [Targeting and Eligibility](Targeting-and-Eligibility) - the refusal log this config tunes
+- [Sync and Payloads](Sync-and-Payloads) - SERVER config is the only auto-synced authority
+- [Definitions and Datapack Overrides](Definitions-and-Datapack-Overrides) - the datapack layer's place in the ladder

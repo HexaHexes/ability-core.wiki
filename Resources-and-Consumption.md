@@ -12,24 +12,23 @@ A currency's payment has two halves, declared as a pair:
 
 | Half | Interface | Role |
 |---|---|---|
-| read | `ResourceProvider.check(abilityId, player, amount)` | affordability verdict for one cost entry — a pure server-side read; the snapshot carries the entry's amount (no re-derivation) |
+| read | `ResourceProvider.check(abilityId, player, amount)` | affordability verdict for one cost entry - a pure server-side read; the snapshot carries the entry's amount (no re-derivation) |
 | write | `ResourceConsumer.charge(abilityId, player, snapshot)` | deducts the validated snapshot after ACTED (`ChargingModel.EXTERNAL` only) |
 
 ```java
-ResourceProviders.declare(id, check);   // first
-ResourceConsumers.declare(id, charge);  // requires ResourceProviders.has(id)
+ResourceProviders.declare(id, check); // first
+ResourceConsumers.declare(id, charge); // requires ResourceProviders.has(id)
 ```
 
 - **Pairing rule**: `ResourceConsumers.declare` requires `ResourceProviders.has(id)`
-  and fails with the resource id otherwise — validation and deduction can never
+  and fails with the resource id otherwise - validation and deduction can never
   drift apart. Exactly one provider and one consumer per resource id; duplicates
   fail loudly on both sides.
 - **Timing**: declare both halves at mod construction. Ability definitions
   register at `RegisterEvent`, which fires after all mods are constructed, so
   registration-time cost decisions (`ResourceProviders.has` /
   `ResourceConsumers.has`) are order-safe.
-- **Mod-gated declarations** (auto-disable): `declare(id, half, requiredModId)` —
-  when the backing mod is not loaded the half is skipped with a debug line (no
+- **Mod-gated declarations** (auto-disable): `declare(id, half, requiredModId)` - when the backing mod is not loaded the half is skipped with a debug line (no
   throw, and the pairing IAE does not fire), `has()` reads false, and abilities
   costing it fail closed with `no_provider`. Null `requiredModId` is ungated.
 
@@ -46,13 +45,13 @@ ResourceConsumers.declare(id, charge);  // requires ResourceProviders.has(id)
 There is **no implicit free** anywhere: an ability uses `free` only by naming it
 as a cost entry, and an empty `costs` list plus `EXTERNAL` still refuses
 undeclared. With multi-cost, `free` is the payment only when *every* entry is
-`free`; a non-free sibling must be fully valid or the ability fails — `free`
+`free`; a non-free sibling must be fully valid or the ability fails - `free`
 never masks an invalid sibling.
 
 **Refunds**: `RefundableConsumer extends ResourceConsumer` adds
 `refund(abilityId, player, snapshot)`. `ResourceConsumers.refund(...)` dispatches
 with the **exact charged snapshot** (never a recomputed amount) and answers
-`false` with an error log — nothing thrown at the player — for an absent
+`false` with an error log - nothing thrown at the player - for an absent
 consumer, a non-refundable consumer, or a throwing refund. Integrators that
 route payments through someone else's consumer *ask* the owner; they cannot
 invert a charge they did not implement.
@@ -69,10 +68,10 @@ All-or-nothing per entry, the full list validated before anything is stashed:
 |---|---|
 | cost entry without a provider | `ability.refused.unaffordable.no_provider` |
 | cost entry without a consumer | `...no_consumer` |
-| null or `UNKNOWN` check verdict | refuses — **nothing charged for any entry** |
+| null or `UNKNOWN` check verdict | refuses - **nothing charged for any entry** |
 
 `Affordability(resourceId, amount, state)` is three-state by design:
-`SUFFICIENT` / `INSUFFICIENT` / `UNKNOWN`. Unknown is not "maybe yes" — it is a
+`SUFFICIENT` / `INSUFFICIENT` / `UNKNOWN`. Unknown is not "maybe yes" - it is a
 fail-closed state mapped to `REFUSED_UNAFFORDABLE`. `toAvailability()` maps the
 verdict into the overlay tuple's availability slot ([Availability and
 Projections](Availability-and-Projections)).
@@ -81,7 +80,7 @@ Projections](Availability-and-Projections)).
 
 An ability's `consumption_strategy` field names **how** its `costs` entries are
 consumed. The name resolves through `ConsumptionStrategies` at definition
-registration — an unknown name fails loudly there (strategies declare at
+registration - an unknown name fails loudly there (strategies declare at
 construction, definitions at `RegisterEvent`, so resolution is order-safe).
 
 **Selection vs validation**: a strategy only *selects* the ordered subset to
@@ -99,14 +98,14 @@ Custom strategies are registerable code, same timing contract:
 
 ```java
 ConsumptionStrategies.declare("mymod:enchantment_pick",
-        (request, player, entries, check) -> {
-            // request-aware: the request carries slot/source/target context
-            return entries;
-        });
+  (request, player, entries, check) -> {
+  // request-aware: the request carries slot/source/target context
+  return entries;
+  });
 ```
 
 `check` is a read-only affordability consult (missing provider / null verdict
-read as `UNKNOWN` — not affordable); strategies never charge — charging stays at
+read as `UNKNOWN` - not affordable); strategies never charge - charging stays at
 core's single EXTERNAL site. An overlay naming an undeclared strategy refuses
 fail-closed at runtime (`REFUSED_UNAVAILABLE`).
 
@@ -118,7 +117,7 @@ nominal display value; a resolver re-prices the list per request:
 
 ```java
 AmountResolvers.declare("mymod:ep_share",
-        (declared, request, player, resolvedTarget) -> declared);
+  (declared, request, player, resolvedTarget) -> declared);
 ```
 
 - **Timing**: declare at mod construction; a name nobody declared fails at
@@ -128,11 +127,11 @@ AmountResolvers.declare("mymod:ep_share",
   `provider.check(id, player, amount)` receives the priced amount and the
   consumer receives that `Affordability` snapshot verbatim.
 - **Mirror contract**: a same-size list mirroring the declared resource ids in
-  order, amounts `>= 0` and finite. Every violation — unknown or vanished name,
-  null result, size/order/id mismatch, invalid amount, throwing resolver — is
+  order, amounts `>= 0` and finite. Every violation - unknown or vanished name,
+  null result, size/order/id mismatch, invalid amount, throwing resolver - is
   logged and refuses `REFUSED_UNAVAILABLE` with nothing charged.
 - **`resolvedTarget`** is the server-stashed `TargetValidationStep.RESOLVED_ENTITY`
-  value for entity-hint targets (null otherwise) — the resolver owns the cast.
+  value for entity-hint targets (null otherwise) - the resolver owns the cast.
 - **Built-in `static`**: identity, pre-registered and default; existing
   definitions and datapacks are byte-identical.
 - **Display is out of contract**: `AbilityAvailability.cost` stays a
@@ -140,7 +139,7 @@ AmountResolvers.declare("mymod:ep_share",
 
 ## Related
 
-- [Activation Pipeline](Activation-Pipeline) — RESOURCE and CHARGE phases
-- [Cooldowns](Cooldowns) — the other pre-activation gate, started after ACTED
-- [Definitions and Datapack Overrides](Definitions-and-Datapack-Overrides) — the `costs`, `consumption_strategy`, `amount_resolver` fields
-- [Availability and Projections](Availability-and-Projections) — how cost reads reach the overlay
+- [Activation Pipeline](Activation-Pipeline) - RESOURCE and CHARGE phases
+- [Cooldowns](Cooldowns) - the other pre-activation gate, started after ACTED
+- [Definitions and Datapack Overrides](Definitions-and-Datapack-Overrides) - the `costs`, `consumption_strategy`, `amount_resolver` fields
+- [Availability and Projections](Availability-and-Projections) - how cost reads reach the overlay

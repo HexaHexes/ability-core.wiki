@@ -1,14 +1,13 @@
 # Ability Core
 > **Audience:** developer
 
-Documented against the 1.0.0-alpha line (exact version: gradle.properties); contracts may move under the breaking policy — see [Versioning and Breaking Changes](Versioning-and-Breaking-Changes).
+Documented against the 1.0.0-alpha line (exact version: gradle.properties); contracts may move under the breaking policy - see [Versioning and Breaking Changes](Versioning-and-Breaking-Changes).
 
 Ability Core is the shared, provider-independent ability infrastructure for the
 Tensura RPG pack: ability registration and metadata, activation request/result
 contracts, resource, cooldown, targeting, eligibility and synchronisation
 contracts that provider and consumer mods build on. It is deliberately
-independent of Tensura, Iron's Spells, Better Combat and Better Spellcasting —
-upstream-specific behaviour belongs in the consuming adapters.
+independent of Tensura, Iron's Spells, Better Combat and Better Spellcasting - upstream-specific behaviour belongs in the consuming adapters.
 
 Platform: Minecraft 1.21.1 / NeoForge 21.1.259 / JDK 21. Mod id `ability_core`,
 repo `HexaHexes/ability-core`, branch `main`.
@@ -24,7 +23,7 @@ repo `HexaHexes/ability-core`, branch `main`.
 | Targeting | `TargetContext` hints the server resolves before any provider runs |
 | Eligibility | source-scoped `EligibilityRule`s on the `EligibilityChain` |
 | Sync | channel discipline, the `AbilitySyncNeededEvent` lifecycle signal, `ActivateAbilityPayload` |
-| Projections | availability overlay, icons, unlocks, modes and menu presentation — all option-typed, never guessed |
+| Projections | availability overlay, icons, unlocks, modes and menu presentation - all option-typed, never guessed |
 
 Core sends no game data of its own and holds no upstream-mod types; two CI leak
 gates enforce both boundaries (see [Versioning and Breaking
@@ -74,9 +73,9 @@ coordinates](https://github.com/HexaHexes/ability-core/blob/main/docs/api-surfac
 
 These are the source of truth; the wiki curates them and links back.
 
-- [docs/api-surface.md](https://github.com/HexaHexes/ability-core/blob/main/docs/api-surface.md) — supported packages, extension points, contracts, breaking-change policy, coordinates
-- [docs/datapack-overrides.md](https://github.com/HexaHexes/ability-core/blob/main/docs/datapack-overrides.md) — overlay file location, schema, merge rules, scope
-- [docs/sync.md](https://github.com/HexaHexes/ability-core/blob/main/docs/sync.md) — channel discipline, payload inventory, version-bump checklist, manual checks
-- [docs/config.md](https://github.com/HexaHexes/ability-core/blob/main/docs/config.md) — precedence ladder, sides, diagnostics, migration, adoption checklist
-- [agents/REPO.md](https://github.com/HexaHexes/ability-core/blob/main/agents/REPO.md) and [README.md](https://github.com/HexaHexes/ability-core/blob/main/README.md) — repo framing and rules
-- [docs/adr/](https://github.com/HexaHexes/ability-core/blob/main/docs/adr/README.md) — architecture decision records referenced throughout
+- [docs/api-surface.md](https://github.com/HexaHexes/ability-core/blob/main/docs/api-surface.md) - supported packages, extension points, contracts, breaking-change policy, coordinates
+- [docs/datapack-overrides.md](https://github.com/HexaHexes/ability-core/blob/main/docs/datapack-overrides.md) - overlay file location, schema, merge rules, scope
+- [docs/sync.md](https://github.com/HexaHexes/ability-core/blob/main/docs/sync.md) - channel discipline, payload inventory, version-bump checklist, manual checks
+- [docs/config.md](https://github.com/HexaHexes/ability-core/blob/main/docs/config.md) - precedence ladder, sides, diagnostics, migration, adoption checklist
+- [agents/REPO.md](https://github.com/HexaHexes/ability-core/blob/main/agents/REPO.md) and [README.md](https://github.com/HexaHexes/ability-core/blob/main/README.md) - repo framing and rules
+- [docs/adr/](https://github.com/HexaHexes/ability-core/blob/main/docs/adr/README.md) - architecture decision records referenced throughout
