@@ -96,10 +96,13 @@ contract - declaration, projection, request/intent shapes.
 - **Activation context**: `ActivationRequest.modeContext()` - advisory, like
   the target hint - travels on the wire as `ActivateAbilityPayload`'s mode field
   (channel version 3). Providers validate it against their own declared modes.
-- **Mode-change intent**: `ModeChangeRequest(abilityId, slotContext)` routed
+- **Mode-change intent**: `ModeChangeRequest(abilityId, slotContext[, barId])` routed
   through `ModeChangeHandlers.run(...)` - a mode change never charges, cools
   down or casts, and an unclaimed id refuses `REFUSED_NO_ADAPTER`. Core routes,
-  consumers send, and the sender applies its state update only on ACTED.
+  consumers send, and the sender applies its state update only on ACTED. The
+  optional `barId` names the hotbar bar the cycling slot lives on (the menu's
+  row pill sends its tab's bar); **null = the player's active bar**, the mode
+  keybind's own target, and the shape every pre-bar producer keeps.
 - **Client sync**: declarations run at mod construction on both sides, so client
   reads need no payload; core sends no game data today and no dedicated modes
   payload exists by design.
