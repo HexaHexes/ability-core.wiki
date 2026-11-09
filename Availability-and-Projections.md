@@ -449,18 +449,20 @@ The consumer cycle: the hotbar routes the intent through
 
 ```java
 var result = ModeChangeHandlers.run(
-        new ModeChangeRequest(assignment.abilityId(), payload.slot()), player);
+        new ModeChangeRequest(assignment.abilityId(),
+                payload.slot(), payload.barId()), player);
 if (result.outcome() != ActivationOutcome.ACTED) {
     BarStateSync.sendSnapshot(player);
     return;
 }
 BarState next = ModeContract.currentMode(player, assignment.abilityId())
-        .map(mode -> current.withSlotMode(payload.slot(), mode))
+        .map(mode -> current.withSlotMode(
+                payload.barId(), payload.slot(), mode))
         .orElse(current);
 BarStateSync.acceptAssignment(player, next);
 ```
 
-Source: ability-hotbar, src/main/java/org/bitwisemadness/abilityhotbar/network/CycleModePayload.java
+Source: ability-hotbar, `src/main/java/org/bitwisemadness/abilityhotbar/network/CycleModePayload.java` - the payload carries the bar and the slot (the menu edits a bar that may not be the active one), and the cycle resolves against that bar
 
 The client's stored setting is validated against the declared list before it is
 sent - a stale mode falls back to the first declared mode, and a modeless
