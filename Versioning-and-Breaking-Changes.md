@@ -7,6 +7,9 @@ artifact. Canonical source: [docs/api-surface.md](https://github.com/HexaHexes/a
 
 ## Supported packages
 
+The table below is the stability listing; [Api Surface](Api-Surface) restates it
+with every extension point and its exact signatures.
+
 | Package | Stability | Purpose |
 |---|---|---|
 | `org.bitwisemadness.abilitycore.api` | **Stable** - public API | the data types and registries this wiki documents: definitions, activation request/result types, `TargetContext`, resource pairs, strategies, pricing, overlay/icon/cooldown contracts, modes, unlocks, presentation |
@@ -26,6 +29,22 @@ Two CI leak gates enforce the boundary (both fail the build on a hit):
   supported packages for byte-level references to upstream mod types. `ModList`
   is forbidden in `discovery` and `registry`, allowed in `api` solely for
   declaration-time optional gates (`declare(..., requiredModId)`).
+
+```java
+private static final String[] UPSTREAM_FORBIDDEN = {
+        "io/redspace/ironsspellbooks/",
+        "io/github/manasmods/",
+        "net/bettercombat/",
+        "net/kayn/better_spellcasting/",
+        "zone/moddev/mc/skysleylines/",
+};
+
+/** ModList - forbidden where the core#14 AC applies (see class javadoc). */
+private static final String[] MODLIST_NEEDLE = {"net/neoforged/fml/ModList"};
+```
+
+Source: ability-core, src/test/java/org/bitwisemadness/abilitycore/ApiLeakGateTest.java
+
 - `ApiSurfaceSignatureGateTest` - the *internal* boundary: walks every
   consumer-facing signature (public/protected members, supertypes, generics) in
   the supported packages and fails on any type outside the supported set.
@@ -74,6 +93,8 @@ compileOnly abilityCore
 testImplementation abilityCore
 ```
 
+Source: ability-core, docs/api-surface.md (dependency coordinates, verified 2026-11-05)
+
 - Group `org.bitwisemadness.abilitycore` (core's `mod_group_id`), artifact id
   `ability_core`, repository path `HexaHexes/ability-core`.
 - `compileOnly`, not `implementation`: core ships as its own mod at runtime, so
@@ -102,5 +123,6 @@ testImplementation abilityCore
 ## Related
 
 - [Home](Home) - overview and canonical doc index
+- [Api Surface](Api-Surface) - the packages this policy governs, with signatures
 - [Sync and Payloads](Sync-and-Payloads) - wire-format changes and the version-bump checklist
 - [Getting Started](Getting-Started) - the consumer-side wiring steps

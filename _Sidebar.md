@@ -18,5 +18,6 @@
 
 ## Reference
 
+- [Api Surface](Api-Surface)
 - [Configuration](Configuration)
 - [Versioning and Breaking Changes](Versioning-and-Breaking-Changes)

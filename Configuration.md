@@ -53,6 +53,20 @@ modContainer.registerConfig(ModConfig.Type.SERVER, SERVER_SPEC, "<modid>-server.
 modContainer.registerConfig(ModConfig.Type.CLIENT, CLIENT_SPEC, "<modid>-client.toml");
 ```
 
+Core's own constructor is the reference - both specs registered from common
+code:
+
+```java
+public AbilityCore(IEventBus modBus, ModContainer modContainer) {
+    // Reference SERVER + CLIENT registration for the config contract
+    // (issue #9; docs/config.md): SERVER is the authority channel, the
+    // CLIENT spec simply never loads on a dedicated server.
+    modContainer.registerConfig(ModConfig.Type.SERVER, CoreConfig.SERVER_SPEC, "ability_core-server.toml");
+    modContainer.registerConfig(ModConfig.Type.CLIENT, CoreConfig.CLIENT_SPEC, "ability_core-client.toml");
+```
+
+Source: ability-core, src/main/java/org/bitwisemadness/abilitycore/AbilityCore.java
+
 ## Core's options
 
 | File | Key | Type | Default | Reader |
@@ -64,6 +78,23 @@ modContainer.registerConfig(ModConfig.Type.CLIENT, CLIENT_SPEC, "<modid>-client.
 `once-per-key` (default; one line per key per chain instance, repeats suppressed
 until a bounded 1024-key set clears on overflow), `every` (each press - for
 debugging a stuck activation), `off`. Permitted requests are never logged.
+The spec keys, verbatim:
+
+```java
+/** How eligibility refusals reach the debug log (server-set, synced). */
+public static final ModConfigSpec.EnumValue<RefusalLogMode> REFUSAL_LOG =
+        SERVER.comment("Eligibility refusal debug logging: once-per-key suppresses repeats "
+                        + "(default), every logs each refusal, off logs none.")
+                .defineEnum(REFUSAL_LOG_KEY, RefusalLogMode.ONCE_PER_KEY);
+
+/** Client preference: surface diagnostics notices to the player. */
+public static final ModConfigSpec.BooleanValue PLAYER_NOTICES =
+        CLIENT.comment("Show diagnostics notices (e.g. an invalid config value) in-game. "
+                        + "Client preference only - never feeds a server decision.")
+                .define(PLAYER_NOTICES_KEY, true);
+```
+
+Source: ability-core, src/main/java/org/bitwisemadness/abilitycore/config/CoreConfig.java
 
 `diagnostics.playerNotices` is the reference CLIENT shape: a consumer that
 surfaces in-game notices reads this flag (or its own copy) client-side.
@@ -74,7 +105,37 @@ surfaces in-game notices reads this flag (or its own copy) client-side.
 throwing or null value is reported at **WARN with the key and what came back**,
 replaced by the default, and offered to the player-notice hook - never thrown,
 never mutating the file. NeoForge's own load-time correction stays the
-authority; the helper observes, it does not fight.
+authority; the helper observes, it does not fight. The method, verbatim:
+
+```java
+public static <T> T readOrDefault(String key, Supplier<T> rawValue, T defaultValue) {
+    T raw;
+    try {
+        raw = rawValue.get();
+    } catch (RuntimeException e) {
+        report(key, "unreadable (" + e + ")", defaultValue);
+        return defaultValue;
+    }
+    if (raw == null) {
+        report(key, "null", defaultValue);
+        return defaultValue;
+    }
+    return raw;
+}
+```
+
+Source: ability-core, src/main/java/org/bitwisemadness/abilitycore/config/ConfigDiagnostics.java
+
+Core's own reader routes through it - the live-read reload demonstration:
+
+```java
+public static RefusalLogMode refusalLogMode() {
+    return ConfigDiagnostics.readOrDefault(REFUSAL_LOG_KEY, () -> REFUSAL_LOG.get(),
+            RefusalLogMode.ONCE_PER_KEY);
+}
+```
+
+Source: ability-core, src/main/java/org/bitwisemadness/abilitycore/config/CoreConfig.java
 
 **Player-notice hook**: consumers that surface in-game notices call
 `ConfigDiagnostics.setNoticeSink(...)` once at client init with their own
@@ -98,7 +159,33 @@ you display it.
 Core wires this for its own specs from `ModConfigEvent.Loading` and
 `ModConfigEvent.Reloading`; consumers copy the same one-liner for theirs.
 Inspection never throws, and core ships **no config rewriter** - NeoForge is the
-only writer of a config file.
+only writer of a config file. The two logging halves, verbatim:
+
+```java
+public static void reportUnknownKeys(ModConfigSpec spec, CommentedConfig raw, String source) {
+    Set<String> defined = new HashSet<>();
+    collectLeafPaths(spec.getValues(), List.of(), defined);
+    for (String key : unknownKeys(raw, List.of(), defined)) {
+        LOGGER.warn("Config {} contains unknown key {} - ignored, never removed", source, key);
+    }
+}
+```
+
+Source: ability-core, src/main/java/org/bitwisemadness/abilitycore/config/ConfigDiagnostics.java
+
+```java
+public static int correctAndLog(ModConfigSpec spec, CommentedConfig raw, String source) {
+    return spec.correct(raw, (action, path, oldValue, newValue) -> {
+        if (oldValue == null || newValue == null) {
+            return; // missing key or removal - normal load behaviour
+        }
+        LOGGER.warn("Config {} key {} holds an invalid value ({}); corrected to {} ({})",
+                source, String.join(".", path), oldValue, newValue, action);
+    });
+}
+```
+
+Source: ability-core, src/main/java/org/bitwisemadness/abilitycore/config/ConfigDiagnostics.java
 
 ## Reload handling
 
@@ -145,6 +232,7 @@ error.
 
 ## Related
 
+- [Api Surface](Api-Surface) - the `config` package's stability listing
 - [Targeting and Eligibility](Targeting-and-Eligibility) - the refusal log this config tunes
 - [Sync and Payloads](Sync-and-Payloads) - SERVER config is the only auto-synced authority
 - [Definitions and Datapack Overrides](Definitions-and-Datapack-Overrides) - the datapack layer's place in the ladder

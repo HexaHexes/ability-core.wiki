@@ -29,6 +29,8 @@ compileOnly abilityCore
 testImplementation abilityCore
 ```
 
+Source: ability-core, docs/api-surface.md
+
 - `compileOnly`, not `implementation`: core ships as its own mod at runtime, so
   you compile against the artifact and never shade it. `testImplementation`
   covers fixtures that reference contract types.
@@ -47,22 +49,51 @@ Changes](Versioning-and-Breaking-Changes).
 
 Providers register `AbilityDefinition` entries on their own mod bus via
 `RegisterEvent` for `AbilityRegistries.ABILITY_REGISTRY_KEY` - extension point 1
-of the [API surface](https://github.com/HexaHexes/ability-core/blob/main/docs/api-surface.md#extension-points).
-Definitions are value records:
+of the [API surface](https://github.com/HexaHexes/ability-core/blob/main/docs/api-surface.md#extension-points),
+restated with signatures on [Api Surface](Api-Surface). Definitions are value
+records:
+
+A real single-ability registration - the cast verb of the ISS spellbook bar,
+with an empty costs list because ISS charges mana inside its own pipeline:
 
 ```java
-new AbilityDefinition(
-  "mymod.ability.example", // displayNameKey
-  ResourceLocation.fromNamespaceAndPath("mymod", "icons/example"), // iconId (nullable)
-  ResourceLocation.fromNamespaceAndPath("mymod", "ability"), // category
-  ActivationType.INSTANT, // activationType
-  List.of(new ResourceCost("ability_core:hunger", 5.0)), // costs
-  "all", // consumptionStrategy
-  "static", // amountResolver
-  Set.of("active"), // tags
-  Map.of("description", "Example description."), // data
-  List.of()); // stats
+event.register(AbilityRegistries.ABILITY_REGISTRY_KEY, CAST_ID,
+        () -> new AbilityDefinition(
+                "ability_iss.ability.cast",
+                ResourceLocation.fromNamespaceAndPath("irons_spellbooks",
+                        "textures/item/copper_spell_book.png"),
+                ResourceLocation.fromNamespaceAndPath("ability_iss", "spellbook"),
+                ActivationType.INSTANT,
+                List.of(),
+                "all",
+                "static",
+                Set.of("spell", "cast"),
+                Map.of()));
 ```
+
+Source: ability-iss, src/main/java/org/bitwisemadness/abilityiss/compat/SpellbookBarBridge.java
+
+The same shape scales to catalogs. ability-tensura registers all 23 native
+battlewills from one list, deriving each display key and icon from ARR's own
+assets - metadata layering, nothing more:
+
+```java
+static AbilityDefinition definitionFor(String path) {
+    return new AbilityDefinition(
+            NAME_PREFIX + path,
+            ResourceLocation.fromNamespaceAndPath("tensura",
+                    "textures/battlewill/" + path + ".png"),
+            CATEGORY,
+            ActivationType.UNKNOWN,
+            List.of(),
+            ConsumptionStrategies.ALL,
+            AmountResolvers.STATIC,
+            Set.of(CATEGORY_TAG),
+            Map.of());
+}
+```
+
+Source: ability-tensura, src/main/java/org/bitwisemadness/abilitytensura/catalog/BattlewillCatalog.java
 
 Registration semantics worth knowing up front:
 
@@ -79,10 +110,36 @@ Registration semantics worth knowing up front:
 
 ## 3. Register an `ActivationHandler`
 
+A full wiring block from a real provider: one handler, one availability
+projection, one cooldown owner, one unlock provider and one visibility rule,
+all idempotent because core's registries fail loudly on duplicates:
+
 ```java
-AbilityCore.HANDLERS.register(abilityId, handler); // NATIVE (default)
-AbilityCore.HANDLERS.register(abilityId, handler, ChargingModel.EXTERNAL); // explicit model
+public static void registerHandlers() {
+    if (handlersRegistered) {
+        return;
+    }
+    handlersRegistered = true;
+    AbilityCore.HANDLERS.register(PRESS_ID, AbilityCoreBridge::press, ChargingModel.NATIVE);
+    AvailabilityProviders.declare(PRESS_ID, AbilityCoreBridge::pressAvailability);
+    // Cooldown moves to core's default fixed handler (alpha.45): one
+    // in-memory window shared by the pipeline, the hotkey, the air
+    // click and the clear gesture - the #69 invariant, now core's store.
+    CooldownOwners.declareExternal(PRESS_ID, ReleaseRecallAction.COOLDOWN_TICKS);
+    // The unlock contract's read seam (core#117): having press IS
+    // wearing an active core - hotbar#135's menu and assignment
+    // validation ask core instead of this addon.
+    AbilityUnlocks.declare(PRESS_ID, (player, id) -> player == null
+            ? Optional.empty()
+            : Optional.of(hasActiveCore(player)));
+    // Menu visibility (core#124): press exists only on the curios bar
+    // it is scoped to - a provider-bar-exclusive ability is never
+    // listed by the menu (hotbar#153), scope or no scope.
+    VisibilityHandlers.declare(PRESS_ID, VisibilityHandlers.NEVER);
+}
 ```
+
+Source: pseudocore-curios, src/main/java/org/bitwisemadness/pseudocore/curios/compat/AbilityCoreBridge.java
 
 Contract obligations on the handler (`ActivationHandler` is a
 `@FunctionalInterface` with `ActivationResult activate(ActivationRequest,
@@ -118,20 +175,27 @@ A datapack overrides parts of a code-registered definition by id, at:
 <data pack>/data/<namespace>/data_maps/ability_core/abilities/<overlay name>.json
 ```
 
+Source: ability-core, docs/datapack-overrides.md
+
 ```json
 {
   "values": {
-  "pseudocore_curios:capture": {
-  "display_name": "pseudocore.skill.capture_renamed",
-  "category": "tensura:skill",
-  "tags": ["active", "targeted"],
-  "data": {
-  "accepted_targets": "entity"
-  }
-  }
+    "pseudocore_curios:capture": {
+      "display_name": "pseudocore.skill.capture_renamed",
+      "category": "tensura:skill",
+      "tags": ["active", "targeted"],
+      "data": {
+        "accepted_targets": "entity",
+        "custom_flag": "on"
+      }
+    }
   }
 }
 ```
+
+Source: ability-core, docs/datapack-overrides.md (the schema example; the
+schema is the contract, since no repository in the ecosystem ships an overlay
+JSON today)
 
 Every field of the partial definition is optional: present replaces the base,
 absent keeps it, `data` merges per-key with overlay keys winning. Lookups are
@@ -141,6 +205,7 @@ Overrides](Definitions-and-Datapack-Overrides).
 
 ## Where next
 
+- [Api Surface](Api-Surface) - every package and extension point with exact signatures
 - [Activation Pipeline](Activation-Pipeline) - requests, outcomes, sources, phases
 - [Resources and Consumption](Resources-and-Consumption) - costs, strategies, pricing
 - [Cooldowns](Cooldowns) - ownership and reads

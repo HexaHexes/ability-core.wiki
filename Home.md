@@ -46,6 +46,8 @@ compileOnly abilityCore
 testImplementation abilityCore
 ```
 
+Source: ability-core, docs/api-surface.md
+
 `compileOnly`, not `implementation`: core ships as its own mod at runtime, so
 consumers compile against the artifact but never shade it. The group is
 `org.bitwisemadness.abilitycore`, the artifact id stays `ability_core`, and the
@@ -53,11 +55,14 @@ repository is `https://maven.pkg.github.com/HexaHexes/ability-core`. Full
 repository block, credentials and secret scoping: [Getting
 Started](Getting-Started) and the canonical [dependency
 coordinates](https://github.com/HexaHexes/ability-core/blob/main/docs/api-surface.md#dependency-coordinates).
+The packages those coordinates buy and the fourteen extension points they
+carry: [Api Surface](Api-Surface).
 
 ## Pages
 
 - [Home](Home)
 - [Getting Started](Getting-Started)
+- [Api Surface](Api-Surface)
 - [Definitions and Datapack Overrides](Definitions-and-Datapack-Overrides)
 - [Activation Pipeline](Activation-Pipeline)
 - [Resources and Consumption](Resources-and-Consumption)
